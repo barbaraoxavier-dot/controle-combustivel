@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Controle de combustível</title>
+<meta name="theme-color" content="#0b5d3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gasolina">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+:root{--placa:#0b5d3b;--placa2:#08472d;--faixa:#f6c524;--fundo:#eef0ec;--carta:#fff;--tinta:#1a211d;--suave:#59645d;--linha:#d3d9d3;--bom:#0b6b43;--ruim:#b3261e;--bomf:#dff0e6;--ruimf:#fbe3e0;--asfalto:#3a403d;
+--num:"Bahnschrift","DIN Alternate","Roboto Condensed","Arial Narrow",system-ui,sans-serif;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fundo:#121614;--carta:#1d2320;--tinta:#eef2ef;--suave:#a5b0a9;--linha:#343d38;--bom:#6fd3a0;--ruim:#ff9d94;--bomf:#173a29;--ruimf:#46201d;--asfalto:#59625d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--faixa);outline-offset:2px}
+main{max-width:620px;margin:auto;padding:0 16px calc(170px + env(safe-area-inset-bottom))}
+.placa{background:var(--placa);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 18px}
+.placa>div{max-width:588px;margin:auto}
+.rota{font:600 19px var(--num);margin:0 0 12px}
+.saldo{font:700 54px/1 var(--num);font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.rot{font-size:15px;opacity:.9}
+.tanque{height:22px;border-radius:6px;background:var(--placa2);overflow:hidden;margin:12px 0 6px}
+.tanque i{display:block;height:100%;background:var(--faixa)}
+.tanque.vazio i{background:#ff8a7f}
+.lado{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.pista{position:relative;height:34px;margin-top:16px;border-radius:6px;background:#2b302d}
+.pista:before{content:"";position:absolute;left:10px;right:10px;top:16px;border-top:3px dashed var(--faixa)}
+.pista svg{position:absolute;top:4px;width:40px;height:26px}
+.aviso{margin:16px 0 0;padding:12px 14px;border-radius:10px;font-weight:600}
+.aviso small{display:block;font-weight:400;font-size:15px}
+.bom{background:var(--bomf);color:var(--bom)}.ruim{background:var(--ruimf);color:var(--ruim)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 6px}
+.nums div+div{border-left:1px solid var(--linha);padding-left:12px}
+.nums b{display:block;font:700 25px/1.2 var(--num);font-variant-numeric:tabular-nums}
+.nums span{font-size:14px;color:var(--suave)}
+h2{font-size:19px;margin:26px 0 10px}
+.paradas{list-style:none;margin:0;padding:0}
+.paradas li{position:relative;padding:0 0 10px 34px}
+.paradas li:before{content:"";position:absolute;left:9px;top:0;bottom:0;width:6px;background:var(--asfalto)}
+.paradas li:first-child:before{top:22px}.paradas li:last-child:before{bottom:calc(100% - 22px)}
+.paradas li:after{content:"";position:absolute;left:3px;top:15px;width:18px;height:18px;border-radius:50%;background:var(--carta);border:4px solid var(--asfalto)}
+.paradas li.ok:after{background:var(--placa);border-color:var(--faixa)}
+.paradas li.prox:after{background:var(--faixa)}
+.par{display:block;width:100%;text-align:left;background:var(--carta);border:1px solid var(--linha);border-radius:10px;padding:12px 14px;min-height:52px}
+.prox .par{border:2px solid var(--placa)}
+.par strong{display:block}.par .nota{display:block;font-size:15px;color:var(--suave)}
+.pula .par{background:none;border-style:dashed;color:var(--suave)}.pula strong{text-decoration:line-through;font-weight:500}
+.reg{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:4px;font-variant-numeric:tabular-nums;font-size:16px}
+.reg b{font-weight:700}
+.t-bom{color:var(--bom);font-weight:600}.t-ruim{color:var(--ruim);font-weight:600}
+.base{position:fixed;left:0;right:0;bottom:0;background:var(--carta);border-top:1px solid var(--linha);padding:10px 16px calc(8px + env(safe-area-inset-bottom));z-index:2}
+.base>div{max-width:588px;margin:auto}
+.acao{display:block;width:100%;min-height:58px;border:0;border-radius:12px;background:var(--faixa);color:#1a211d;font-weight:700;font-size:18px;padding:8px 14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin-top:6px}
+nav button{min-height:48px;background:none;border:0;border-bottom:4px solid transparent;color:var(--suave);font-weight:600}
+nav button[aria-current=page]{color:var(--tinta);border-color:var(--placa)}
+.sec{min-height:50px;border:1px solid var(--suave);background:none;border-radius:10px;padding:8px 14px;font-weight:600;width:100%;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:10px 4px;border-bottom:1px solid var(--linha);text-align:right}
+th:first-child,td:first-child{text-align:left;font-weight:400}
+.cons{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:12px;font-size:15px}
+.cons .b{grid-column:1/3;height:14px;border-radius:4px;background:var(--linha);position:relative}
+.cons .b i{display:block;height:100%;border-radius:4px;background:var(--bom)}.cons .b i.r{background:var(--ruim)}
+.cons .b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--tinta)}
+.sub{color:var(--suave);font-size:15px;margin:0 0 12px}
+dialog{border:0;padding:0;width:100%;max-width:620px;max-height:100%;height:100%;margin:auto;background:var(--fundo);color:var(--tinta)}
+dialog::backdrop{background:#000a}
+form{padding:calc(16px + env(safe-area-inset-top)) 16px 30px}
+form h2{margin:0 0 4px;font-size:23px}
+label{display:block;font-weight:600;margin:14px 0 4px}
+label em{font-weight:400;font-style:normal;color:var(--suave);font-size:15px}
+input:not([type=checkbox]),textarea{width:100%;min-height:56px;padding:10px 12px;font-size:22px;border:1px solid var(--suave);border-radius:10px;background:var(--carta)}
+input[type=text],input[type=date],textarea{font-size:18px}
+input.calc{border-style:dashed}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.dois>*{min-width:0}
+.chk{display:flex;align-items:center;gap:12px;min-height:52px}
+.chk input{width:28px;height:28px;accent-color:var(--placa);flex:none}
+.dica{font-size:15px;color:var(--suave);margin:4px 0 0}
+#erro{color:var(--ruim);font-weight:600;margin:12px 0}
+.bts{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:16px 0 22px}
+.bts .sec{margin:0}
+.link{background:none;border:0;text-decoration:underline;min-height:48px;padding:0;color:var(--suave);display:block}
+.link.r{color:var(--ruim)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<input type="file" id="arq" hidden>
+<script>
+"use strict";
+const CHAVE="controle-combustivel-v1";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const nf=(n,a,b=a)=>n.toLocaleString("pt-BR",{minimumFractionDigits:a,maximumFractionDigits:b});
+const rs=n=>n==null?"–":(n<0?"−":"")+"R$ "+nf(Math.abs(n),2);
+const rs0=n=>(Math.round(n)<0?"−":"")+"R$ "+nf(Math.abs(Math.round(n)),0);
+const hoje=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const dBR=d=>d?d.split("-").reverse().slice(0,2).join("/"):"";
+const NOMES={ida:"Ida",volta:"Volta"};
+
+// Valida e normaliza dados vindos do aparelho ou de uma cópia de segurança.
+function normaliza(o){
+  if(!o||o.v!==1)throw Error("formato");
+  const num=x=>typeof x==="number"&&isFinite(x)&&x>=0?x:null, t=x=>typeof x==="string"?x.slice(0,300):"";
+  const r={v:1,backup:t(o.backup)};
+  for(const k of["ida","volta"]){
+    const q=o[k];if(!q||!Array.isArray(q.paradas)||!q.paradas.length)throw Error("formato");
+    r[k]={};for(const c of["orc","dist","preco","cmin","cmax"]){if(!num(q[c]))throw Error("formato");r[k][c]=q[c]}
+    r[k].rota=t(q.rota)||NOMES[k];
+    r[k].paradas=q.paradas.map((p,i)=>({id:"p"+i,nome:t(p.nome)||"Parada",nota:t(p.nota),skip:!!p.skip,feito:!!p.feito,data:/^\d{4}-\d\d-\d\d$/.test(p.data)?p.data:"",km:num(p.km),l:num(p.l),p:num(p.p),val:num(p.val),cheio:!!p.cheio,obs:t(p.obs)}));
+  }
+  return r;
+}
+let S,aba="ida",semGravar=false,ilegivel=false;
+try{const b=localStorage.getItem(CHAVE);
+  if(b){try{S=normaliza(JSON.parse(b))}catch(e){ilegivel=true;localStorage.setItem(CHAVE+"-antigo",b)}}
+}catch(e){semGravar=true}
+function grava(){try{if(!S){localStorage.setItem(CHAVE+"-teste","1");localStorage.removeItem(CHAVE+"-teste");semGravar=false;return}localStorage.setItem(CHAVE,JSON.stringify(S));semGravar=false}catch(e){semGravar=true}}
+grava();
+
+function calc(t){
+  const f=t.paradas.filter(p=>p.feito),r={gasto:0,litros:0,rod:0,segs:[],cons:null,preco:null};
+  let ini=null,ult=null,base=null,ac=0;const porId={};
+  for(const p of f){
+    r.gasto+=p.val||0;r.litros+=p.l||0;
+    if(p.km!=null){if(ini==null)ini=p.km;ult=p.km}
+    if(base!=null)ac+=p.l||0;
+    // consumo real: de tanque cheio a tanque cheio
+    if(p.cheio&&p.km!=null){
+      if(base!=null&&ac>0&&p.km>base){const s={nome:p.nome,km:p.km-base,l:ac,c:(p.km-base)/ac};r.segs.push(s);porId[p.id]=s.c}
+      base=p.km;ac=0;
+    }
+  }
+  r.gasto=Math.round(r.gasto*100)/100;
+  if(ini!=null)r.rod=ult-ini;
+  const k=r.segs.reduce((a,s)=>a+s.km,0),l=r.segs.reduce((a,s)=>a+s.l,0);
+  r.segKm=k;r.segL=l;
+  if(l)r.cons=k/l;
+  if(r.litros)r.preco=r.gasto/r.litros;
+  r.porId=porId;r.falta=Math.max(0,t.dist-r.rod);
+  r.prev=r.gasto+r.falta/(r.cons||t.cmin)*(r.preco||t.preco);
+  r.saldo=t.orc-r.gasto;r.n=f.length;
+  const iu=t.paradas.reduce((a,p,i)=>p.feito?i:a,-1);
+  r.prox=t.paradas.find((p,i)=>i>iu&&!p.skip&&!p.feito);
+  return r;
+}
+function avisos(){
+  let h="";
+  if(semGravar)h+=`<p class="aviso ruim" role="alert">Os dados não estão sendo gravados neste aparelho.<small>Se fechar esta tela, os registros se perdem. Abra pelo ícone instalado na tela inicial.</small></p>`;
+  if(ilegivel)h+=`<p class="aviso ruim" role="alert">Não foi possível ler os registros anteriores.<small>Restaure a última cópia de segurança em Resumo.</small></p>`;
+  return h;
+}
+function cabeca(rota,saldo,orc,gasto,pista){
+  const pc=Math.max(0,Math.min(100,saldo/orc*100));
+  return `<header class="placa"><div><p class="rota">${rota}</p><div class="rot">Saldo para gasolina</div><div class="saldo">${rs0(saldo)}</div>
+  <div class="tanque ${pc<15?"vazio":""}" role="img" aria-label="Restam ${Math.round(pc)}% do orçamento"><i style="width:${pc}%"></i></div>
+  <div class="lado"><span>Gasto: ${rs(gasto)}</span><span>Orçamento: ${rs0(orc)}</span></div>${pista}</div></header>`;
+}
+function telaTrecho(k){
+  const t=S[k],c=calc(t),pct=Math.min(1,c.rod/t.dist);
+  const pista=`<div class="pista" aria-hidden="true"><svg style="left:calc(4px + ${pct} * (100% - 48px))" viewBox="0 0 40 26"><path fill="#fff" d="M3 19v-7l6-1 6-7h12l6 7 4 1.5V19z"/><path fill="#2b302d" d="M12 11l4.500-5H20v5zM22 6h4l4 5h-8z"/><circle cx="11" cy="20" r="4.500" fill="#fff" stroke="#2b302d" stroke-width="2"/><circle cx="29" cy="20" r="4.500" fill="#fff" stroke="#2b302d" stroke-width="2"/></svg></div>
+  <div class="lado" style="margin-top:6px"><span>${nf(c.rod,0)} km rodados</span><span>faltam ~${nf(c.falta,0)} km</span></div>`;
+  const dif=t.orc-c.prev,base=c.cons?"com o consumo medido até aqui":`calculada a ${nf(t.cmin,0,1)} km/l`;
+  const st=c.saldo<0?`<p class="aviso ruim">Orçamento ultrapassado em ${rs(-c.saldo)}</p>`
+   :dif<0?`<p class="aviso ruim">A previsão passa ${rs0(-dif)} do orçamento<small>Previsão de ${rs0(c.prev)} no trecho, ${base}</small></p>`
+   :`<p class="aviso bom">Dentro do orçamento<small>Previsão de ${rs0(c.prev)} no trecho, ${base}</small></p>`;
+  const li=t.paradas.map(p=>{
+    const cl=p.feito?"ok":p.skip?"pula":c.prox===p?"prox":"",cs=c.porId[p.id];
+    const corpo=p.feito?`<span class="reg">${p.val?`<b>${rs(p.val)}</b><span>${nf(p.l,2)} L</span><span>${rs(p.val/p.l)}/L</span>`:`<span>Saída registrada</span>`}${cs?`<span class="${cs>=t.cmin?"t-bom":"t-ruim"}">${nf(cs,1)} km/l</span>`:""}</span><span class="nota">${[dBR(p.data),p.km!=null?nf(p.km,0)+" km no painel":"sem km",p.cheio?"":"tanque não completado",esc(p.obs)].filter(Boolean).join(" · ")}</span>`
+      :`<span class="nota">${p.skip?"Sem parada aqui":esc(p.nota)}</span>`;
+    return `<li class="${cl}"><button class="par" data-ab="${p.id}"><strong>${esc(p.nome)}</strong>${corpo}</button></li>`}).join("");
+  return cabeca(esc(t.rota),c.saldo,t.orc,c.gasto,pista)+`<main>${avisos()}${st}
+  <div class="nums"><div><b>${c.cons?nf(c.cons,1):"–"}</b><span>km por litro</span></div><div><b>${c.preco?nf(c.preco,2):"–"}</b><span>R$ por litro</span></div><div><b>${nf(c.litros,1)}</b><span>litros</span></div></div>
+  <h2>Paradas</h2><ol class="paradas">${li}</ol><button class="sec" data-ac="nova">Incluir parada fora do plano</button></main>`;
+}
+function telaResumo(){
+  const a=calc(S.ida),b=calc(S.volta),orc=S.ida.orc+S.volta.orc,g=a.gasto+b.gasto,L=a.litros+b.litros,sl=a.segL+b.segL;
+  const est=t=>t.dist/t.cmin*t.preco,ea=est(S.ida),eb=est(S.volta);
+  const n=(x,d)=>x?nf(x,d):"–";
+  const lin=[["Orçamento",rs0(S.ida.orc),rs0(S.volta.orc),rs0(orc)],["Gasto",rs0(a.gasto),rs0(b.gasto),rs0(g)],["Saldo",rs0(a.saldo),rs0(b.saldo),rs0(orc-g)],["Previsão",rs0(a.prev),rs0(b.prev),rs0(a.prev+b.prev)],["Estimativa inicial",rs0(ea),rs0(eb),rs0(ea+eb)],["Litros",n(a.litros,1),n(b.litros,1),n(L,1)],["Km rodados",n(a.rod,0),n(b.rod,0),n(a.rod+b.rod,0)],["R$ por litro",n(a.preco,2),n(b.preco,2),n(L&&g/L,2)],["Km por litro",n(a.cons,1),n(b.cons,1),n(sl&&(a.segKm+b.segKm)/sl,1)]];
+  const segs=[...a.segs.map(s=>({...s,m:S.ida.cmin,t:"Ida"})),...b.segs.map(s=>({...s,m:S.volta.cmin,t:"Volta"}))],mx=Math.max(15,...segs.map(s=>s.c));
+  const gr=segs.length?`<p class="sub">O traço marca o consumo previsto. Em vermelho, trechos abaixo dele.</p>`+segs.map(s=>`<div class="cons"><span>${s.t}, até ${esc(s.nome)}</span><b>${nf(s.c,1)} km/l</b><div class="b"><i class="${s.c<s.m?"r":""}" style="width:${s.c/mx*100}%"></i><u style="left:${s.m/mx*100}%"></u></div></div>`).join(""):`<p class="sub">Aparece a partir do segundo abastecimento com tanque cheio e km do painel.</p>`;
+  return cabeca("Ida e volta",orc-g,orc,g,"")+`<main>${avisos()}
+  <h2>Comparativo</h2><table><thead><tr><th></th><th>Ida</th><th>Volta</th><th>Total</th></tr></thead><tbody>${lin.map(l=>`<tr>${l.map((x,i)=>i==3?`<td><b>${x}</b></td>`:`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>
+  <h2>Consumo por trecho</h2>${gr}
+  <h2>Cópia dos dados</h2><p class="sub">Os registros ficam somente neste aparelho. ${S.backup?"Última cópia: "+dBR(S.backup)+".":"Nenhuma cópia feita ainda."}</p>
+  <button class="sec" data-ac="copia">Salvar cópia de segurança</button><button class="sec" data-ac="csv">Exportar para Excel (CSV)</button><button class="sec" data-ac="rest">Restaurar uma cópia</button>
+  <h2>Ajustes</h2><button class="sec" data-ac="cfg">Alterar orçamento, distância e preço</button></main>`;
+}
+function telaInicio(){
+  return `<header class="placa"><div><p class="rota">Controle de combustível</p><div class="saldo" style="font-size:36px">Carregue seu plano de viagem</div></div></header><main>${avisos()}
+  <p>Escolha o arquivo do plano ou uma cópia de segurança. Os dados ficam somente neste aparelho e nada é enviado pela internet.</p><button class="acao" data-ac="rest">Escolher arquivo</button></main>`;
+}
+function desenha(topo){
+  if(!S){$("#app").innerHTML=telaInicio();return}
+  const c=aba!=="resumo"&&calc(S[aba]);
+  $("#app").innerHTML=(aba==="resumo"?telaResumo():telaTrecho(aba))+`<div class="base"><div>${c&&c.prox?`<button class="acao" data-ab="${c.prox.id}">Registrar em ${esc(c.prox.nome.replace(" – saída",""))}</button>`:""}<nav>${[["ida","Ida"],["volta","Volta"],["resumo","Resumo"]].map(([k,n])=>`<button data-aba="${k}" ${aba===k?'aria-current="page"':""}>${n}</button>`).join("")}</nav></div></div>`;
+  if(topo)scrollTo(0,0);
+}
+// "45.230" no km é milhar; em litros e preço, ponto sem vírgula é decimal.
+function le(s,km){s=String(s).replace(/[^\d.,]/g,"");if(!s)return null;
+  if(km||s.includes(","))s=s.replace(/\./g,"");
+  const n=Number(s.replace(",","."));return isFinite(n)?(km?Math.floor(n):n):NaN}
+const vz=(n,a,b)=>n==null?"":n.toLocaleString("pt-BR",{minimumFractionDigits:a,maximumFractionDigits:b,useGrouping:false});
+const dlg=$("#dlg");
+function campo(id,rot,val,ex,extra=""){return `<div><label for="${id}">${rot}</label><input id="${id}" inputmode="decimal" autocomplete="off" enterkeyhint="next" value="${esc(val)}" ${ex?`placeholder="${ex}"`:""} ${extra}></div>`}
+
+function abreParada(id,nova){
+  const t=S[aba],ps=t.paradas;let i=ps.findIndex(p=>p.id===id);
+  const p=nova?{nome:"",nota:"",skip:false,feito:false,data:"",km:null,l:null,p:null,val:null,cheio:true,obs:""}:ps[i];
+  if(nova)i=ps.reduce((a,q,j)=>q.feito?j:a,0)+1;
+  const saida=!nova&&i===0;
+  const ant=ps.slice(0,i).filter(q=>q.feito&&q.km!=null).pop(),dep=ps.slice(nova?i:i+1).find(q=>q.feito&&q.km!=null);
+  dlg.innerHTML=`<form novalidate><h2>${nova?"Nova parada":esc(p.nome)}</h2>${p.nota?`<p class="sub">${esc(p.nota)}</p>`:""}
+  ${nova?`<label for="fn">Cidade ou posto</label><input type="text" id="fn" maxlength="80">
+  <p class="dica">Entra depois de ${esc(ps[i-1].nome)}.</p>`:""}
+  ${campo("fk","Km no painel",vz(p.km,0,0),ant?"último: "+nf(ant.km,0):"")}<p class="dica" id="dk"></p>
+  <div class="dois">${campo("fl","Litros",vz(p.l||null,0,3))}${campo("fv","Valor pago (R$)",vz(p.val||null,2,2))}</div>
+  ${campo("fp","Preço do litro (R$)",vz(p.p,2,3))}<p class="dica">Preencha dois dos três; o outro é calculado.${saida?" Se já saiu com o tanque cheio, informe apenas o km.":""}</p>
+  <label class="chk"><input type="checkbox" id="fc" ${p.cheio?"checked":""}> Completei o tanque</label>
+  <div id="erro" role="alert"></div>
+  <div class="bts"><button type="button" class="sec" data-x>Cancelar</button><button class="acao">Salvar</button></div>
+  <label for="fd">Data</label><input type="date" id="fd" value="${p.data||hoje()}">
+  ${nova?"":`<label for="fn">Cidade ou posto</label><input type="text" id="fn" maxlength="80" value="${esc(p.nome)}">`}
+  <label for="fo">Observações <em>(opcional)</em></label><textarea id="fo" rows="2" maxlength="300">${esc(p.obs)}</textarea>
+  ${p.feito?`<button type="button" class="link r" data-ap>Apagar este registro</button>`:!nova&&!saida?`<button type="button" class="link" data-pu>${p.skip?"Voltar a prever esta parada":"Não vou parar aqui"}</button>`:""}</form>`;
+  const F={l:$("#fl"),v:$("#fv"),p:$("#fp")};let ord=p.val?["l","v"]:[],conf="";
+  const dica=()=>{const k=le($("#fk").value,1);$("#dk").textContent=k!=null&&ant&&k>ant.km?`${nf(k-ant.km,0)} km desde ${ant.nome}`:""};dica();
+  $("#fk").oninput=dica;
+  for(const k in F)F[k].oninput=()=>{
+    ord=ord.filter(x=>x!==k);F[k].classList.remove("calc");
+    if(le(F[k].value)>0)ord.unshift(k);
+    if(ord.length<2){for(const z in F)if(F[z].classList.contains("calc")){F[z].value="";F[z].classList.remove("calc")}return}
+    const alvo=["l","v","p"].find(x=>!ord.slice(0,2).includes(x));ord=ord.slice(0,2);
+    const l=le(F.l.value),v=le(F.v.value),q=le(F.p.value);
+    F[alvo].value=alvo==="l"?vz(v/q,2,3):alvo==="v"?vz(l*q,2,2):vz(v/l,2,3);F[alvo].classList.add("calc");
+  };
+  const erro=(m,f)=>{$("#erro").textContent=m;if(f)f.focus()};
+  dlg.querySelector("form").onsubmit=e=>{
+    e.preventDefault();
+    const nome=$("#fn").value.trim(),km=le($("#fk").value,1),l=le(F.l.value),v=le(F.v.value);let q=le(F.p.value);
+    if(!nome)return erro("Informe a cidade ou o posto.",$("#fn"));
+    const algum=[F.l,F.v,F.p].some(x=>x.value.trim()),so=saida&&!algum&&km!=null;
+    if(!so&&!(l>0&&v>0))return erro("Preencha dois destes campos: litros, valor pago e preço.",l>0?F.v:F.l);
+    if(Number.isNaN(km))return erro("Confira o km no painel.",$("#fk"));
+    if(km!=null&&ant&&km<=ant.km)return erro(`O km deve ser maior que o de ${ant.nome} (${nf(ant.km,0)}).`,$("#fk"));
+    if(km!=null&&dep&&km>=dep.km)return erro(`O km deve ser menor que o de ${dep.nome} (${nf(dep.km,0)}).`,$("#fk"));
+    q=so?null:v/l;
+    // Confere valores fora do comum; salvar de novo sem alterar confirma.
+    const est=[];
+    if(!so&&(q<3||q>12))est.push(`o litro saiu a ${rs(q)}`);
+    if(l>100)est.push(`são ${nf(l,1)} litros`);
+    if(km!=null&&ant&&km-ant.km>1000)est.push(`são ${nf(km-ant.km,0)} km desde ${ant.nome}`);
+    if(km==null)est.push("sem o km do painel, o consumo deste trecho não será calculado");
+    const ch=[km,l,v].join();
+    if(est.length&&conf!==ch){conf=ch;return erro("Confira: "+est.join("; ")+". Se estiver certo, toque em Salvar de novo.")}
+    Object.assign(p,{nome,km,l:so?0:l,val:so?0:Math.round(v*100)/100,p:so?null:Math.round(q*1000)/1000,cheio:$("#fc").checked,data:$("#fd").value,obs:$("#fo").value.trim(),feito:true,skip:false});
+    if(nova){ps.splice(i,0,p);ps.forEach((x,j)=>x.id="p"+j)}
+    grava();dlg.close();desenha();
+    navigator.storage?.persist?.().catch(()=>{});
+  };
+  dlg.onclick=e=>{
+    if(e.target.closest("[data-x]"))dlg.close();
+    if(e.target.closest("[data-pu]")){p.skip=!p.skip;grava();dlg.close();desenha()}
+    if(e.target.closest("[data-ap]")&&confirm("Apagar os dados deste abastecimento?")){Object.assign(p,{feito:false,data:"",km:null,l:null,p:null,val:null,cheio:true,obs:""});grava();dlg.close();desenha()}
+  };
+  dlg.showModal();dlg.scrollTop=0;$(nova?"#fn":"#fk").focus();
+}
+function abreCfg(){
+  const cs=[["orc","Orçamento (R$)",0,2],["dist","Distância (km)",0,0],["preco","Preço previsto do litro (R$)",2,3],["cmin","Consumo previsto (km/l)",0,1]];
+  dlg.innerHTML=`<form novalidate><h2>Ajustes</h2>${["ida","volta"].map(k=>`<h2 style="margin-top:22px;font-size:19px">${NOMES[k]}</h2>`+cs.map(([c,r,a,b])=>campo(k+c,r,vz(S[k][c],a,b))).join("")).join("")}<div id="erro" role="alert"></div><div class="bts"><button type="button" class="sec" data-x>Cancelar</button><button class="acao">Salvar</button></div></form>`;
+  dlg.onclick=e=>{if(e.target.closest("[data-x]"))dlg.close()};
+  dlg.querySelector("form").onsubmit=e=>{e.preventDefault();const n={ida:{},volta:{}};
+    for(const k in n)for(const[c,r]of cs){const el=$("#"+k+c);let s=el.value;if(c==="orc"&&/^\d{1,3}(\.\d{3})+$/.test(s.trim()))s=s.replace(/\./g,"");const x=le(s,c==="dist");if(!(x>0)){$("#erro").textContent=`${NOMES[k]}: confira "${r}".`;el.focus();return}n[k][c]=x}
+    Object.assign(S.ida,n.ida);Object.assign(S.volta,n.volta);grava();dlg.close();desenha()};
+  dlg.showModal();dlg.scrollTop=0;
+}
+async function envia(nome,txt,tipo){
+  const f=new File([txt],nome,{type:tipo});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[f]})){
+    try{await navigator.share({files:[f]});return true}catch(e){if(e.name==="AbortError")return false}}
+  const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=nome;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000);return true;
+}
+function csv(){
+  // aspas simples evitam que o Excel leia texto como fórmula
+  const tx=s=>{s=String(s??"");if(/^[=+\-@]/.test(s))s="'"+s;return'"'+s.replace(/"/g,'""')+'"'},n=(x,b)=>x==null?"":vz(x,0,b);
+  const L=[["Trecho","Data","Cidade / posto","Km no painel","Litros","Preço do litro","Valor pago","Consumo (km/l)","Tanque completo","Observações"].join(";")];
+  for(const k in NOMES){const c=calc(S[k]);for(const p of S[k].paradas)if(p.feito)L.push([NOMES[k],p.data.split("-").reverse().join("/"),tx(p.nome),n(p.km,0),n(p.l,3),n(p.p,3),n(p.val,2),n(c.porId[p.id],2),p.cheio?"sim":"não",tx(p.obs)].join(";"))}
+  return"\ufeff"+L.join("\r\n");
+}
+const acoes={nova:()=>abreParada(null,true),cfg:abreCfg,rest:()=>$("#arq").click(),
+  csv:()=>envia(`abastecimento-${hoje()}.csv`,csv(),"text/csv"),
+  copia:async()=>{const ant=S.backup;S.backup=hoje();if(!await envia(`copia-abastecimento-${hoje()}.json`,JSON.stringify(S),"application/json"))S.backup=ant;grava();desenha()}};
+$("#app").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.aba){aba=b.dataset.aba;desenha(true)}else if(b.dataset.ab)abreParada(b.dataset.ab);else if(b.dataset.ac)acoes[b.dataset.ac]()};
+$("#arq").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const n=normaliza(JSON.parse(await f.text()));if(!S||confirm("Substituir os registros deste aparelho pelos da cópia?")){S=n;ilegivel=false;grava();desenha(true);navigator.storage?.persist?.().catch(()=>{})}}
+  catch(x){alert("Este arquivo não é um plano nem uma cópia de segurança deste controle.")}};
+desenha();
+if("serviceWorker"in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
